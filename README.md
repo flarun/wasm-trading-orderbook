@@ -29,3 +29,14 @@ trunk serve
 ```
 
 Open your browser to `http://127.0.0.1:8080`.
+
+## Checks
+
+Run the same formatting, lint, test, and WebAssembly production-build checks used in CI:
+
+```bash
+cargo fmt --all -- --check
+cargo clippy --all-targets --locked -- -D warnings
+cargo test --all-targets --locked
+trunk build --release
+```
