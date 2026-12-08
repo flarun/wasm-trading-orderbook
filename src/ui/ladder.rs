@@ -1,20 +1,20 @@
-use crate::book::Ladder;
+use crate::book::{Ladder, Side};
 use crate::symbol::Symbol;
 use crate::ui::{
-    ACCENT_GOLD, ASK_FILL_LIGHT, ASK_FILL_STRONG, ASK_TEXT, BID_FILL_LIGHT, BID_FILL_STRONG,
+    ask_fill_light, ask_fill_strong, bid_fill_light, bid_fill_strong, ACCENT_GOLD, ASK_TEXT,
     BID_TEXT,
 };
 use egui::{Align2, Color32, FontId, RichText, Sense, Ui};
 
-/// Renders the L2 order book ladder. Returns `Some(cumulative_qty)` if the user
-/// clicks a price level to sweep up to that level in the simulator.
+/// Renders the L2 ladder and returns the matching side and cumulative quantity
+/// when the user selects a price level for the simulator.
 pub fn render_ladder(
     ui: &mut Ui,
     symbol: Symbol,
     ladder: &Ladder,
     obi_ratio: f64,
     spread_bps: f64,
-) -> Option<f64> {
+) -> Option<(Side, f64)> {
     let mut clicked_sweep_qty = None;
 
     ui.add_space(4.0);
@@ -22,12 +22,9 @@ pub fn render_ladder(
         ui.strong("L2 ORDER BOOK LADDER");
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.monospace(
-                RichText::new(format!(
-                    "PRICE | SIZE ({}) | CUM",
-                    symbol.base_asset()
-                ))
-                .size(11.0)
-                .color(Color32::GRAY),
+                RichText::new(format!("PRICE | SIZE ({}) | CUM", symbol.base_asset()))
+                    .size(11.0)
+                    .color(Color32::GRAY),
             );
         });
     });
@@ -75,11 +72,11 @@ pub fn render_ladder(
             cum,
             max_cum,
             is_wall,
-            ASK_FILL_LIGHT,
-            ASK_FILL_STRONG,
+            ask_fill_light(),
+            ask_fill_strong(),
             ASK_TEXT,
         ) {
-            clicked_sweep_qty = Some(cum);
+            clicked_sweep_qty = Some((Side::Buy, cum));
         }
     }
 
@@ -98,19 +95,21 @@ pub fn render_ladder(
             cum,
             max_cum,
             is_wall,
-            BID_FILL_LIGHT,
-            BID_FILL_STRONG,
+            bid_fill_light(),
+            bid_fill_strong(),
             BID_TEXT,
         ) {
-            clicked_sweep_qty = Some(cum);
+            clicked_sweep_qty = Some((Side::Sell, cum));
         }
     }
 
     ui.add_space(4.0);
     ui.label(
-        RichText::new("Tip: Click any price level to load its cumulative sweep size into the simulator.")
-            .size(10.5)
-            .color(Color32::GRAY),
+        RichText::new(
+            "Tip: Click any price level to load its cumulative sweep size into the simulator.",
+        )
+        .size(10.5)
+        .color(Color32::GRAY),
     );
 
     clicked_sweep_qty
@@ -133,7 +132,7 @@ fn render_obi_bar(ui: &mut Ui, obi_ratio: f64, spread_bps: f64) {
             egui::pos2(rect.center().x, rect.top()),
             egui::pos2(rect.center().x, rect.bottom()),
         ],
-        egui::Stroke::new(1.5, Color32::WHITE),
+        egui::Stroke::new(1.5_f32, Color32::WHITE),
     );
 
     ui.painter().text(
@@ -167,8 +166,11 @@ fn render_row(
     let (rect, response) = ui.allocate_exact_size(egui::vec2(width, 18.5), Sense::click());
 
     if response.hovered() {
-        ui.painter()
-            .rect_filled(rect, 0.0, Color32::from_rgba_unmultiplied(255, 255, 255, 18));
+        ui.painter().rect_filled(
+            rect,
+            0.0,
+            Color32::from_rgba_unmultiplied(255, 255, 255, 18),
+        );
     }
 
     // 1. Cumulative background bar

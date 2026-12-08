@@ -15,7 +15,7 @@ pub fn render_depth_chart(
     let painter = ui.painter_at(rect);
 
     painter.rect_filled(rect, 4.0, BG_SURFACE);
-    painter.rect_stroke(rect, 4.0, Stroke::new(1.0, BORDER_SUBTLE));
+    painter.rect_stroke(rect, 4.0, Stroke::new(1.0_f32, BORDER_SUBTLE));
 
     if ladder.bids.is_empty() || ladder.asks.is_empty() || mid_price <= 0.0 {
         painter.text(
@@ -56,8 +56,11 @@ pub fn render_depth_chart(
     for i in 1..=3 {
         let y = plot_rect.bottom() - (i as f32 / 4.0) * plot_rect.height();
         painter.line_segment(
-            [egui::pos2(plot_rect.left(), y), egui::pos2(plot_rect.right(), y)],
-            Stroke::new(0.5, Color32::from_gray(32)),
+            [
+                egui::pos2(plot_rect.left(), y),
+                egui::pos2(plot_rect.right(), y),
+            ],
+            Stroke::new(0.5_f32, Color32::from_gray(32)),
         );
     }
 
@@ -73,7 +76,7 @@ pub fn render_depth_chart(
 
     // Bid Stepped Wall
     let bid_fill = Color32::from_rgba_unmultiplied(46, 160, 67, 50);
-    let bid_stroke = Stroke::new(2.0, BID_TEXT);
+    let bid_stroke = Stroke::new(2.0_f32, BID_TEXT);
     let mut prev_x = price_to_x(bid_curve[0].0);
     let mut prev_y = plot_rect.bottom();
 
@@ -85,7 +88,10 @@ pub fn render_depth_chart(
             egui::pos2(x.max(prev_x), plot_rect.bottom()),
         );
         painter.rect_filled(fill_rect, 0.0, bid_fill);
-        painter.line_segment([egui::pos2(prev_x, prev_y), egui::pos2(prev_x, y)], bid_stroke);
+        painter.line_segment(
+            [egui::pos2(prev_x, prev_y), egui::pos2(prev_x, y)],
+            bid_stroke,
+        );
         painter.line_segment([egui::pos2(prev_x, y), egui::pos2(x, y)], bid_stroke);
         prev_x = x;
         prev_y = y;
@@ -93,7 +99,7 @@ pub fn render_depth_chart(
 
     // Ask Stepped Wall
     let ask_fill = Color32::from_rgba_unmultiplied(248, 81, 73, 50);
-    let ask_stroke = Stroke::new(2.0, ASK_TEXT);
+    let ask_stroke = Stroke::new(2.0_f32, ASK_TEXT);
     let mut prev_ax = price_to_x(ask_curve[0].0);
     let mut prev_ay = plot_rect.bottom();
 
@@ -105,7 +111,10 @@ pub fn render_depth_chart(
             egui::pos2(prev_ax.max(x), plot_rect.bottom()),
         );
         painter.rect_filled(fill_rect, 0.0, ask_fill);
-        painter.line_segment([egui::pos2(prev_ax, prev_ay), egui::pos2(prev_ax, y)], ask_stroke);
+        painter.line_segment(
+            [egui::pos2(prev_ax, prev_ay), egui::pos2(prev_ax, y)],
+            ask_stroke,
+        );
         painter.line_segment([egui::pos2(prev_ax, y), egui::pos2(x, y)], ask_stroke);
         prev_ax = x;
         prev_ay = y;
@@ -118,7 +127,7 @@ pub fn render_depth_chart(
             egui::pos2(mid_x, plot_rect.top()),
             egui::pos2(mid_x, plot_rect.bottom()),
         ],
-        Stroke::new(1.0, Color32::from_gray(110)),
+        Stroke::new(1.0_f32, Color32::from_gray(110)),
     );
 
     // Axis Labels
@@ -170,7 +179,7 @@ pub fn render_depth_chart(
                     egui::pos2(pointer.x, plot_rect.top()),
                     egui::pos2(pointer.x, plot_rect.bottom()),
                 ],
-                Stroke::new(1.0, Color32::WHITE),
+                Stroke::new(1.0_f32, Color32::WHITE),
             );
 
             painter.text(

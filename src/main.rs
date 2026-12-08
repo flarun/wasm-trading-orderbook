@@ -4,7 +4,7 @@ mod symbol;
 mod trades;
 mod ui;
 
-use book::OrderBook;
+use book::{OrderBook, Side};
 use eframe::egui;
 use feed::{Feed, FeedEvent, Health};
 use symbol::Symbol;
@@ -51,6 +51,7 @@ struct OrderbookApp {
     // User Controls
     bucket_units: i64,
     paused: bool,
+    sim_order_side: Side,
     sim_order_qty: f64,
     taker_fee_bps: f64,
     whale_only_tape: bool,
@@ -79,6 +80,7 @@ impl OrderbookApp {
             tape: TradeTape::default(),
             bucket_units: 1,
             paused: false,
+            sim_order_side: Side::Buy,
             sim_order_qty: symbol.default_sim_qty(),
             taker_fee_bps: 10.0, // Standard 0.10% Binance spot taker fee
             whale_only_tape: false,
@@ -182,15 +184,18 @@ impl eframe::App for OrderbookApp {
                             Health::Live => ("● LIVE BINANCE WSS".to_string(), BID_TEXT),
                             Health::Connecting => ("◌ CONNECTING...".to_string(), ACCENT_GOLD),
                             Health::Stale(s) => (format!("● STALE ({s:.1}s)"), ASK_TEXT),
-                            Health::Reconnecting { attempt, in_secs } => (
-                                format!("◌ RETRY #{attempt} ({in_secs:.1}s)"),
-                                ASK_TEXT,
-                            ),
+                            Health::Reconnecting { attempt, in_secs } => {
+                                (format!("◌ RETRY #{attempt} ({in_secs:.1}s)"), ASK_TEXT)
+                            }
                         }
                     };
                     ui.colored_label(status_color, status_text);
 
-                    if ui.small_button("↻").on_hover_text("Reconnect stream").clicked() {
+                    if ui
+                        .small_button("↻")
+                        .on_hover_text("Reconnect stream")
+                        .clicked()
+                    {
                         self.feed.force_reconnect(now);
                     }
 
@@ -212,13 +217,14 @@ impl eframe::App for OrderbookApp {
             .resizable(false)
             .exact_width(420.0)
             .show(ctx, |ui| {
-                if let Some(sweep_qty) = ui::ladder::render_ladder(
+                if let Some((side, sweep_qty)) = ui::ladder::render_ladder(
                     ui,
                     self.symbol,
                     &ladder,
                     metrics.obi,
                     metrics.spread_bps,
                 ) {
+                    self.sim_order_side = side;
                     self.sim_order_qty = sweep_qty;
                 }
             });
@@ -255,6 +261,7 @@ impl eframe::App for OrderbookApp {
                 self.symbol,
                 &self.book,
                 metrics.mid,
+                &mut self.sim_order_side,
                 &mut self.sim_order_qty,
                 &mut self.taker_fee_bps,
             );

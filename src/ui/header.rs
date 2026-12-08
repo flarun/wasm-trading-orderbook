@@ -81,6 +81,17 @@ pub fn render_header(
         );
         ui.separator();
 
+        let touch = match (metrics.best_bid, metrics.best_ask) {
+            (Some(bid), Some(ask)) => format!(
+                "${} / ${}",
+                symbol.format_price(bid.price),
+                symbol.format_price(ask.price)
+            ),
+            _ => "-- / --".into(),
+        };
+        render_kpi(ui, "BEST BID / ASK", &touch, Color32::LIGHT_GRAY);
+        ui.separator();
+
         let mp_color = if metrics.micro_delta_bps >= 0.0 {
             BID_TEXT
         } else {
@@ -138,8 +149,10 @@ pub fn render_header(
             ui,
             "60S FLOW / VWAP",
             &format!(
-                "{:.1} tr/s | ${}",
+                "{:.1} tr/s | Δ {:+.2} {} | ${}",
                 flow.trades_per_sec,
+                flow.delta(),
+                symbol.base_asset(),
                 if flow.vwap > 0.0 {
                     symbol.format_price(flow.vwap)
                 } else {

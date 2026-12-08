@@ -1,4 +1,5 @@
 /// Supported spot trading pairs and their display/tick conventions.
+#[allow(clippy::enum_variant_names)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Symbol {
     BtcUsdt,
@@ -56,7 +57,7 @@ impl Symbol {
     pub fn price_scale(self) -> f64 {
         match self {
             Symbol::XrpUsdt => 10_000.0, // $0.0001 precision
-            _ => 100.0,                   // $0.01 precision
+            _ => 100.0,                  // $0.01 precision
         }
     }
 
@@ -100,12 +101,7 @@ impl Symbol {
                 (50, "$0.50"),
                 (100, "$1.00"),
             ],
-            Symbol::AvaxUsdt => &[
-                (1, "$0.01"),
-                (5, "$0.05"),
-                (10, "$0.10"),
-                (25, "$0.25"),
-            ],
+            Symbol::AvaxUsdt => &[(1, "$0.01"), (5, "$0.05"), (10, "$0.10"), (25, "$0.25")],
             Symbol::XrpUsdt => &[
                 (1, "$0.0001"),
                 (5, "$0.0005"),
