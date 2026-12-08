@@ -122,3 +122,32 @@ impl TradeTape {
         s
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn flow_stats_exclude_trades_older_than_the_window() {
+        let mut tape = TradeTape::default();
+        tape.push(Trade {
+            price: 99.0,
+            qty: 7.0,
+            time_ms: 999,
+            is_buy: false,
+        });
+        tape.push(Trade {
+            price: 101.0,
+            qty: 2.0,
+            time_ms: 61_000,
+            is_buy: true,
+        });
+
+        let stats = tape.stats(1_000.0);
+        assert_eq!(stats.buy_vol, 2.0);
+        assert_eq!(stats.sell_vol, 0.0);
+        assert_eq!(stats.buy_count, 1);
+        assert_eq!(stats.sell_count, 0);
+        assert_eq!(stats.vwap, 101.0);
+    }
+}

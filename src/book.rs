@@ -309,8 +309,14 @@ mod tests {
     fn test_microprice_and_sweep() {
         let mut book = OrderBook::new(100.0);
         book.apply_snapshot(
-            &[["100.00".into(), "10.0".into()], ["99.90".into(), "5.0".into()]],
-            &[["100.10".into(), "2.0".into()], ["100.20".into(), "8.0".into()]],
+            &[
+                ["100.00".into(), "10.0".into()],
+                ["99.90".into(), "5.0".into()],
+            ],
+            &[
+                ["100.10".into(), "2.0".into()],
+                ["100.20".into(), "8.0".into()],
+            ],
         );
 
         let m = book.metrics();
@@ -323,5 +329,26 @@ mod tests {
         assert_eq!(fill.levels_used, 2);
         // 2 @ 100.10 + 3 @ 100.20 = 200.20 + 300.60 = 500.80 -> VWAP 100.16
         assert!((fill.vwap - 100.16).abs() < 1e-6);
+    }
+
+    #[test]
+    fn sell_sweep_reports_partial_fill_and_net_proceeds() {
+        let mut book = OrderBook::new(100.0);
+        book.apply_snapshot(
+            &[
+                ["100.00".into(), "2.0".into()],
+                ["99.90".into(), "1.0".into()],
+            ],
+            &[],
+        );
+
+        let fill = book.simulate_market_order(Side::Sell, 4.0);
+        assert_eq!(fill.filled_qty, 3.0);
+        assert!(!fill.fully_filled);
+        assert_eq!(fill.levels_used, 2);
+        assert!((fill.vwap - (2.0 * 100.0 + 99.9) / 3.0).abs() < 1e-6);
+
+        let fee = fill.fee(10.0);
+        assert!((fill.net_usdt(10.0) - (fill.notional - fee)).abs() < 1e-9);
     }
 }

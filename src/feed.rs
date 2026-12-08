@@ -170,6 +170,7 @@ impl Feed {
                             out.push(parsed);
                         }
                     }
+
                     WsEvent::Error(err) => {
                         log::warn!("WebSocket error: {err}");
                         disconnected = true;
@@ -211,5 +212,58 @@ impl Feed {
                 in_secs: (retry_at - now).max(0.0),
             },
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_combined_depth_and_trade_messages() {
+        let depth = parse_message(
+            r#"{"stream":"btcusdt@depth20@100ms","data":{"bids":[["100.00","2"]],"asks":[["100.10","3"]]}}"#,
+        );
+        match depth {
+            Some(FeedEvent::Depth(update)) => {
+                assert_eq!(
+                    update.bids,
+                    vec![[String::from("100.00"), String::from("2")]]
+                );
+                assert_eq!(
+                    update.asks,
+                    vec![[String::from("100.10"), String::from("3")]]
+                );
+            }
+            _ => panic!("expected a depth event"),
+        }
+
+        let trade = parse_message(
+            r#"{"stream":"btcusdt@aggTrade","data":{"p":"100.5","q":"0.4","T":1710000000000,"m":false}}"#,
+        );
+        match trade {
+            Some(FeedEvent::Trade(trade)) => {
+                assert_eq!(trade.price, 100.5);
+                assert_eq!(trade.qty, 0.4);
+                assert!(trade.is_buy);
+            }
+            _ => panic!("expected a trade event"),
+        }
+    }
+
+    #[test]
+    fn ignores_unknown_or_malformed_messages() {
+        assert!(parse_message("not json").is_none());
+        assert!(
+            parse_message(r#"{"stream":"btcusdt@ticker","data":{"symbol":"BTCUSDT"}}"#).is_none()
+        );
+    }
+
+    #[test]
+    fn reconnect_backoff_is_bounded() {
+        assert_eq!(backoff_secs(1), 1);
+        assert_eq!(backoff_secs(4), 8);
+        assert_eq!(backoff_secs(5), 15);
+        assert_eq!(backoff_secs(50), 15);
     }
 }
